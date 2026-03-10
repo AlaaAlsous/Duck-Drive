@@ -1,6 +1,6 @@
 <!--TODO: Fix file row display and functionality-->
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, inject } from "vue";
 import trashIcon from "@/assets/icons/trash.png";
 import downloadIcon from "@/assets/icons/download.png";
 import imageIcon from "@/assets/icons/picture.png";
@@ -34,6 +34,7 @@ const props = defineProps({
 const isEditing = ref(false);
 const newFileName = ref("");
 const inputRef = ref(null);
+const currentPath = inject("currentPath", ref(""));
 
 function onDeleteClick() {
   emit("delete", props.file.name);
@@ -75,9 +76,16 @@ const downloadLink = ref(null);
 
 async function downloadFile(filename) {
   try {
-    const response = await fetch(`/api/files/${encodeURIComponent(filename)}`, {
-      credentials: "include",
-    });
+    const params = currentPath.value
+      ? `?path=${encodeURIComponent(currentPath.value)}`
+      : "";
+
+    const response = await fetch(
+      `/api/files/${encodeURIComponent(filename)}${params}`,
+      {
+        credentials: "include",
+      },
+    );
     if (!response.ok) {
       throw new Error("Failed to download file");
     }

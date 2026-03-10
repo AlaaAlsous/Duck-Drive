@@ -52,7 +52,7 @@ onMounted(() => {
 });
 </script>
 <template>
-  <body color-scheme="isDark ? 'dark' : 'light'">
+  <div class="app-root" :color-scheme="isDark ? 'dark' : 'light'">
     <LoginForm v-if="!isAuthenticated" @login-success="handleLoginSuccess" />
     <div class="app-container" @click="cancelSelect()" v-else>
       <Sidebar />
@@ -76,7 +76,7 @@ onMounted(() => {
         </main>
       </div>
     </div>
-  </body>
+  </div>
 </template>
 <style>
 /* Styling kan vi lägag till senare, men sidebaren syns iallafall
@@ -89,7 +89,11 @@ onMounted(() => {
 body {
   margin: 0;
   padding: 0;
-  font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI",
+  font-family:
+    "Roboto",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
     sans-serif;
 }
 .header-bar {

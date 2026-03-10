@@ -1,5 +1,4 @@
 <script setup>
-import { defineModel } from "vue";
 import searchButton from "@/assets/icons/search.png";
 
 const searchQuery = defineModel();

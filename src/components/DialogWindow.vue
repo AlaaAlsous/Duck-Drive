@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, computed } from "vue";
+import { ref, watch, computed, inject } from "vue";
 import closeIcon from "@/assets/icons/white-cross.png";
 import audioIcon from "@/assets/icons/headphones.png";
 import cantDisplay from "@/assets/icons/eye-crossed.png";
@@ -10,10 +10,17 @@ const props = defineProps({
   },
 });
 const emit = defineEmits(["close"]);
+const currentPath = inject("currentPath", ref(""));
 const textContent = ref("");
 const isLoading = ref(true);
 function closeWindow() {
   emit("close");
+}
+function buildFileUrl(fileName) {
+  const params = currentPath.value
+    ? `?path=${encodeURIComponent(currentPath.value)}`
+    : "";
+  return `/api/files/${encodeURIComponent(fileName)}${params}`;
 }
 const fileFormat = computed(() => {
   switch (props.file.type) {
@@ -55,11 +62,13 @@ watch(
     if (!file) return;
 
     isLoading.value = true;
-    const response = await fetch(`/api/files/${file.name}`);
+    const response = await fetch(buildFileUrl(file.name), {
+      credentials: "include",
+    });
     textContent.value = await response.text();
     isLoading.value = false;
   },
-  { immediate: true }
+  { immediate: true },
 );
 </script>
 
@@ -73,13 +82,13 @@ watch(
         <video
           v-if="fileFormat === 'video'"
           controls
-          :src="`/api/files/${file.name}`"
+          :src="buildFileUrl(file.name)"
           @loadeddata="isLoading = false"
         ></video>
         <img
           v-if="fileFormat === 'picture'"
           class="imageDisplay"
-          :src="`/api/files/${file.name}`"
+          :src="buildFileUrl(file.name)"
           @load="isLoading = false"
         />
         <div
@@ -90,12 +99,12 @@ watch(
           <div class="audioTemplate">
             <img :src="audioIcon" alt="" class="headphoneImg" />
           </div>
-          <audio controls :src="`/api/files/${file.name}`"></audio>
+          <audio controls :src="buildFileUrl(file.name)"></audio>
         </div>
 
         <div v-if="fileFormat === 'pdf'" class="pdf" @load="isLoading = false">
           <object
-            :data="`/api/files/${file.name}`"
+            :data="buildFileUrl(file.name)"
             width="800"
             height="500"
           ></object>
