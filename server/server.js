@@ -121,6 +121,24 @@ function getSafePathSegment(value, label) {
   return trimmed;
 }
 
+function normalizeClientRelativePath(value) {
+  const rawValue = typeof value === "string" ? value : "";
+  const normalized = path.posix
+    .normalize(rawValue.replace(/\\/g, "/"))
+    .replace(/^\.\//, "");
+
+  if (!normalized || normalized === ".") {
+    throw new Error("Invalid path");
+  }
+  if (normalized.startsWith("../") || normalized === "..") {
+    throw new Error("Invalid path");
+  }
+  if (path.posix.isAbsolute(normalized)) {
+    throw new Error("Invalid path");
+  }
+
+  return normalized;
+}
 
 app.post("/api/register", async (req, res) => {
   try {
