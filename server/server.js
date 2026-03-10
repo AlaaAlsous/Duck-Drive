@@ -104,6 +104,23 @@ function getValidatedCredentials(body) {
   return { username, password };
 }
 
+function getSafePathSegment(value, label) {
+  const trimmed = typeof value === "string" ? value.trim() : "";
+  if (!trimmed) {
+    throw new Error(`${label} is required`);
+  }
+  if (trimmed.includes("/") || trimmed.includes("\\")) {
+    throw new Error(`${label} contains invalid characters`);
+  }
+  if (trimmed === "." || trimmed === "..") {
+    throw new Error(`${label} is invalid`);
+  }
+  if (path.basename(trimmed) !== trimmed) {
+    throw new Error(`${label} is invalid`);
+  }
+  return trimmed;
+}
+
 
 app.post("/api/register", async (req, res) => {
   try {
