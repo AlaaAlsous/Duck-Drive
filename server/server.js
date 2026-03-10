@@ -9,21 +9,27 @@ import archiver from "archiver";
 import session from "express-session";
 import bcrypt from "bcrypt";
 const app = express();
-const port = 80;
+const port = Number(process.env.PORT) || 3000;
+const isProduction = process.env.NODE_ENV === "production";
+const sessionSecret =
+  process.env.SESSION_SECRET || "dev-session-secret-change-me";
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,32}$/;
 const MIN_PASSWORD_LENGTH = 6;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.join(__dirname, "..", "dist");
+if (isProduction) {
+  app.set("trust proxy", 1);
+}
 app.use(express.static(distPath));
 app.use(express.json());
 app.use(
   session({
-    secret: "1337duck",
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: false,
+      secure: isProduction,
       httpOnly: true,
       sameSite: "lax",
     },
