@@ -10,6 +10,8 @@ import session from "express-session";
 import bcrypt from "bcrypt";
 const app = express();
 const port = 80;
+const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,32}$/;
+const MIN_PASSWORD_LENGTH = 6;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.join(__dirname, "..", "dist");
@@ -20,8 +22,12 @@ app.use(
     secret: "1337duck",
     resave: false,
     saveUninitialized: false,
-    cookie: { secure: false },
-  })
+    cookie: {
+      secure: false,
+      httpOnly: true,
+      sameSite: "lax",
+    },
+  }),
 );
 
 const storage = multer.diskStorage({
@@ -62,18 +68,54 @@ function authMiddleware(req, res, next) {
 function resolveUserPath(req, relativePath = "") {
   const baseFolder = path.resolve(`./server/files/${req.session.userId}`);
   const target = path.resolve(path.join(baseFolder, relativePath));
-  if (!target.startsWith(baseFolder)) {
+  const relativeToBase = path.relative(baseFolder, target);
+  if (relativeToBase.startsWith("..") || path.isAbsolute(relativeToBase)) {
     throw new Error("Invalid path");
   }
   return target;
 }
 
+function isInvalidPathError(error) {
+  return error && error.message === "Invalid path";
+}
+
+function getValidatedCredentials(body) {
+  const username =
+    typeof body?.username === "string" ? body.username.trim() : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+
+  if (!username || !password) {
+    return { error: "Username and password are required" };
+  }
+
+  if (!USERNAME_PATTERN.test(username)) {
+    return {
+      error:
+        "Username must be 3-32 chars and only contain letters, numbers, underscore or dash",
+    };
+  }
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return {
+      error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+    };
+  }
+
+  return { username, password };
+}
+
+
 app.post("/api/register", async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const credentials = getValidatedCredentials(req.body);
+    if (credentials.error) {
+      return res.status(400).json({ error: credentials.error });
+    }
+
+    const { username, password } = credentials;
     const usersData = await fs.promises.readFile(
       "./server/users.json",
-      "utf-8"
+      "utf-8",
     );
     const users = JSON.parse(usersData);
 
@@ -84,7 +126,7 @@ app.post("/api/register", async (req, res) => {
     users.push({ username, password: hashedPassword });
     await fs.promises.writeFile(
       "./server/users.json",
-      JSON.stringify(users, null, 2)
+      JSON.stringify(users, null, 2),
     );
     await fs.promises.mkdir(`./server/files/${username}`, { recursive: true });
     res.json({ message: "User registered successfully" });
@@ -94,10 +136,15 @@ app.post("/api/register", async (req, res) => {
 });
 app.post("/api/login", async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const credentials = getValidatedCredentials(req.body);
+    if (credentials.error) {
+      return res.status(400).json({ error: credentials.error });
+    }
+
+    const { username, password } = credentials;
     const usersData = await fs.promises.readFile(
       "./server/users.json",
-      "utf-8"
+      "utf-8",
     );
     const users = JSON.parse(usersData);
     const user = users.find((user) => user.username === username);
@@ -160,11 +207,14 @@ app.get("/api/files", authMiddleware, async (req, res) => {
             : itemName.split(".").pop().toLowerCase(),
           isFolder: isDirectory,
         };
-      })
+      }),
     );
 
     res.json(itemList);
   } catch (error) {
+    if (isInvalidPathError(error)) {
+      return res.status(400).json({ error: "Invalid path" });
+    }
     res.status(500).json({ error: "Internal server error" });
   }
 });
@@ -185,7 +235,7 @@ app.get("/api/files/:filename", authMiddleware, async (req, res) => {
       res.setHeader("Content-Type", "application/zip");
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="${filename}.zip"`
+        `attachment; filename="${filename}.zip"`,
       );
 
       const archive = archiver("zip", { zlib: { level: 9 } });
@@ -201,11 +251,18 @@ app.get("/api/files/:filename", authMiddleware, async (req, res) => {
       res.sendFile(filepath);
     }
   } catch (error) {
+    if (isInvalidPathError(error)) {
+      return res.status(400).json({ error: "Invalid path" });
+    }
     res.status(500).json({ error: "Internal server error" });
   }
 });
 
 app.post("/api/upload", authMiddleware, upload.single("file"), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "No file uploaded" });
+  }
+
   res.json({
     message: "File uploaded successfully",
     filename: req.file.filename,
@@ -219,23 +276,25 @@ app.post(
   async (req, res) => {
     try {
       let paths = req.body.path;
-      const files = req.files;
+      const files = Array.isArray(req.files) ? req.files : [];
+
+      if (!files.length) {
+        return res.status(400).json({ error: "No files uploaded" });
+      }
 
       if (!Array.isArray(paths)) {
         paths = [paths];
       }
 
       for (let i = 0; i < files.length; i++) {
-        const basePath = req.query.path || "";
+        const basePath =
+          typeof req.query.path === "string" ? req.query.path : "";
         const relativePathRaw = paths[i] || files[i].originalname;
-        const relativePath = basePath
-          ? path.join(basePath, relativePathRaw)
-          : relativePathRaw;
-        const targetPath = path.join(
-          "./server/files",
-          req.session.userId,
-          relativePath
-        );
+        const safeRelativePath = normalizeClientRelativePath(relativePathRaw);
+        const combinedPath = basePath
+          ? path.posix.join(basePath, safeRelativePath)
+          : safeRelativePath;
+        const targetPath = resolveUserPath(req, combinedPath);
         const targetDir = path.dirname(targetPath);
 
         if (!fs.existsSync(targetDir)) {
@@ -246,26 +305,33 @@ app.post(
 
       res.json({ message: "Folder uploaded successfully" });
     } catch (error) {
+      if (isInvalidPathError(error)) {
+        return res.status(400).json({ error: "Invalid path" });
+      }
       console.error("Error uploading folder:", error);
       res.status(500).json({ error: "Internal server error" });
     }
-  }
+  },
 );
 
 app.post("/api/folders", authMiddleware, async (req, res) => {
   try {
-    const folderName = req.body.name;
-    if (!folderName) {
-      return res.status(400).json({ error: "Folder name is required" });
-    }
-    const baseFolder = resolveUserPath(req, req.query.path || "");
-    const folderPath = path.join(baseFolder, folderName);
+    const folderName = getSafePathSegment(req.body.name, "Folder name");
+    const relativeFolderPath = req.query.path
+      ? path.join(req.query.path, folderName)
+      : folderName;
+    const folderPath = resolveUserPath(req, relativeFolderPath);
+
     if (fs.existsSync(folderPath)) {
       return res.status(409).json({ error: "Folder already exists" });
     }
+
     await fs.promises.mkdir(folderPath);
     res.json({ message: "Folder created successfully", name: folderName });
   } catch (error) {
+    if (isInvalidPathError(error) || /Folder name/.test(error.message)) {
+      return res.status(400).json({ error: error.message });
+    }
     res.status(500).json({ error: "Internal server error" });
   }
 });
@@ -273,10 +339,10 @@ app.post("/api/folders", authMiddleware, async (req, res) => {
 app.put("/api/files/:filename", authMiddleware, async (req, res) => {
   try {
     const oldFileName = path.basename(req.params.filename);
-    const newFileNameInput = path.basename(req.body.newName);
-    if (!newFileNameInput) {
-      return res.status(400).json({ error: "New file name is required" });
-    }
+    const newFileNameInput = getSafePathSegment(
+      req.body.newName,
+      "New file name",
+    );
     const userFolder = resolveUserPath(req, req.query.path || "");
     const extension = path.extname(oldFileName);
     const newFileName = newFileNameInput.endsWith(extension)
@@ -298,6 +364,9 @@ app.put("/api/files/:filename", authMiddleware, async (req, res) => {
       newName: newFileName,
     });
   } catch (error) {
+    if (isInvalidPathError(error) || /New file name/.test(error.message)) {
+      return res.status(400).json({ error: error.message });
+    }
     res.status(500).json({ error: "Server error" });
   }
 });
@@ -318,21 +387,12 @@ app.delete("/api/files/:filename", authMiddleware, async (req, res) => {
     }
     res.json({ message: "File or folder deleted successfully" });
   } catch (error) {
+    if (isInvalidPathError(error)) {
+      return res.status(400).json({ error: "Invalid path" });
+    }
     res.status(500).json({ error: "Internal server error" });
   }
 });
-
-async function loadFiles() {
-  // används ej men behåller
-  try {
-    const userFolder = `./server/files/${req.session.userId}`;
-    const data = await fs.promises.readdir(userFolder);
-    return data;
-  } catch (error) {
-    console.error("Error loading files:", error);
-    return [];
-  }
-}
 
 async function getFolderSize(folderPath) {
   let size = 0;
