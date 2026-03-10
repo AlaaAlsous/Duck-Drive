@@ -305,7 +305,10 @@ defineExpose({ fetchFiles });
   cursor: pointer;
   font-size: 0.9em;
   box-shadow: 0px 2px 4px #00000026;
-  transition: background-color 0.15s, box-shadow 0.15s, transform 0.1s;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.1s;
 }
 .navigation button:hover {
   background-color: #edf1fa;

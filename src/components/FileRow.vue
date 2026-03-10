@@ -1,4 +1,3 @@
-<!--TODO: Fix file row display and functionality-->
 <script setup>
 import { ref, computed, inject } from "vue";
 import trashIcon from "@/assets/icons/trash.png";

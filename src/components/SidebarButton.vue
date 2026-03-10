@@ -1,4 +1,3 @@
-<!--TODO: Fix sidebar button display and functionality-->
 <script setup>
 
     import { computed } from "vue";

@@ -79,8 +79,7 @@ onMounted(() => {
   </div>
 </template>
 <style>
-/* Styling kan vi lägag till senare, men sidebaren syns iallafall
-  Bara temporärt lagt till så sidebaren är längst till vänster */
+
 #app {
   max-width: none;
   margin: 0;
@@ -125,7 +124,6 @@ body {
   background-color: white;
 }
 
-/* Dark mode toggle switch */
 .switch {
   position: relative;
   display: inline-block;
@@ -200,7 +198,6 @@ input:checked + .slider:before {
     margin-left: 0;
   }
 }
-/* Dark and light mode styling */
 
 [color-scheme="dark"] {
   .main-content {
