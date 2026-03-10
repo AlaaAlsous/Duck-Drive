@@ -1,6 +1,9 @@
 {
-  "name": "ramverk",
-  "lockfileVersion": 3,
-  "requires": true,
-  "packages": {}
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
+  },
+  "include": ["src/**/*.js", "src/**/*.vue", "server/**/*.js", "vite.config.js"]
 }
