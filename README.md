@@ -11,32 +11,32 @@
 
 ## Beskrivning
 
-Duck Drive ar en fullstack-applikation for enkel filhantering i webblasaren. Frontend ar byggd med Vue 3 + Vite och backend med Express (Node.js) samt sessionsbaserad autentisering. Varje anvandare far en egen filyta under `server/files/<username>`, medan inloggningsuppgifter lagras i `server/users.json` med bcrypt-hashade losenord.
+Duck Drive är en fullstack-applikation för enkel filhantering i webbläsaren. Frontend är byggd med Vue 3 + Vite och backend med Express (Node.js) samt sessionsbaserad autentisering. Varje användare får en egen filyta under `server/files/<username>`, medan inloggningsuppgifter lagras i `server/users.json` med bcrypt-hashade lösenord.
 
-Systemet stodjer registrering/inloggning/utloggning, filuppladdning, mappuppladdning, skapande av mappar, namnbyte, borttagning, nedladdning och forhandsvisning av flera filtyper (text, bild, ljud, video och PDF). Sokning i filistan sker med fuzzy search for snabb filtrering.
+Systemet stödjer registrering/inloggning/utloggning, filuppladdning, mappuppladdning, skapande av mappar, namnbyte, borttagning, nedladdning och förhandsvisning av flera filtyper (text, bild, ljud, video och PDF). Sökning i filistan sker med fuzzy search för snabb filtrering.
 
-Arkitekturen ar avsiktligt filbaserad och lokal for att vara enkel att starta utan databas. Backend erbjuder tydliga API-endpoints for auth och filer, medan Vue-klienten hanterar UI, sokning, visning och interaktioner.
+Arkitekturen är avsiktligt filbaserad och lokal för att vara enkel att starta utan databas. Backend erbjuder tydliga API-endpoints för auth och filer, medan Vue-klienten hanterar UI, sökning, visning och interaktioner.
 
-Backend-exponeringen bestar av tva huvudsakliga delar:
+Backend-exponeringen består av två huvudsakliga delar:
 
 - Autentisering: `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/auth/status`.
-  Registrering validerar username/password, hashar losenord med bcrypt (cost 10), sparar anvandare i `server/users.json` och skapar anvandarmapp under `server/files/<username>`.
+  Registrering validerar username/password, hashar lösenord med bcrypt (cost 10), sparar användare i `server/users.json` och skapar användarmapp under `server/files/<username>`.
 - Filhantering: skyddade endpoints bakom session (`authMiddleware`).
-  `GET /api/files` listar filer/mappar i aktuell sokvag, `GET /api/files/:filename` hamtar fil eller zippar mapp for nedladdning, `POST /api/upload` laddar upp en fil, `POST /api/upload-folder` laddar upp mappstruktur, `POST /api/folders` skapar ny mapp, `PUT /api/files/:filename` byter namn och `DELETE /api/files/:filename` tar bort fil/mapp.
+  `GET /api/files` listar filer/mappar i aktuell sökväg, `GET /api/files/:filename` hämtar fil eller zippar mapp för nedladdning, `POST /api/upload` laddar upp en fil, `POST /api/upload-folder` laddar upp mappstruktur, `POST /api/folders` skapar ny mapp, `PUT /api/files/:filename` byter namn och `DELETE /api/files/:filename` tar bort fil/mapp.
 
-Frontenden (under `src/`) innehaller ett Drive-liknande UI:
+Frontenden (under `src/`) innehåller ett Drive-liknande UI:
 
-- Inloggningsvy med vaxling mellan logga in och registrera.
-- Sidomeny med knapp for "Nytt" (ny mapp, ladda upp fil, ladda upp mapp).
-- Filarea med drag-and-drop, dubbelklick for oppna mapp/fil, vald rad, samt knappar for ta bort, ladda ner och byt namn.
-- Sokfalt med fuzzy search pa filnamn.
-- Forhandsvisning i modal for text, bild, ljud, video och PDF.
-- Morkt/ljust lage via toggle i toppbaren.
+- Inloggningsvy med växling mellan logga in och registrera.
+- Sidomeny med knapp för "Nytt" (ny mapp, ladda upp fil, ladda upp mapp).
+- Filarea med drag-and-drop, dubbelklick för att öppna mapp/fil, vald rad, samt knappar för ta bort, ladda ner och byt namn.
+- Sökfält med fuzzy search på filnamn.
+- Förhandsvisning i modal för text, bild, ljud, video och PDF.
+- Mörkt/ljust läge via toggle i toppbaren.
 
 ## Projektstruktur
 
 ```text
-Duck Drive/
+Duck-Drive/
 |- index.html
 |- jsconfig.json
 |- LICENSE
@@ -94,19 +94,19 @@ npm run build
 
 ## Huvudmeny
 
-Webbgranssnittet innehaller:
+Webbgränssnittet innehåller:
 
-- Logga in / Registrera - autentisering via formularet i `LoginForm.vue`
-- Nytt - oppnar meny for ny mapp, ladda upp fil, ladda upp mapp
-- Sok - fuzzy sokning pa filnamn
-- Filvy - lista med namn, andringsdatum, storlek och atgardsknappar
-- Forhandsvisning - modal for text/bild/ljud/video/PDF
-- Logga ut - via anvandardropdown
+- Logga in / Registrera - autentisering via formuläret i `LoginForm.vue`
+- Nytt - öppnar meny för ny mapp, ladda upp fil, ladda upp mapp
+- Sök - fuzzy sökning på filnamn
+- Filvy - lista med namn, ändringsdatum, storlek och åtgärdsknappar
+- Förhandsvisning - modal för text/bild/ljud/video/PDF
+- Logga ut - via användardropdown
 
-## Sokning och filhantering
+## Sökning och filhantering
 
-- Fuzzy sokning - filtrerar filer mappar i realtid
-- Navigering - dubbelklick pa mapp for att ga in, "Tillbaka" for att ga upp
+- Fuzzy sökning - filtrerar filer och mappar i realtid
+- Navigering - dubbelklick på mapp för att gå in, "Tillbaka" för att gå upp
 - Uppladdning - enkel fil eller hela mappstrukturer
 - Hantering - byt namn, ta bort, ladda ner
 - Mappnedladdning - mappar levereras som zip vid nedladdning
@@ -114,16 +114,16 @@ Webbgranssnittet innehaller:
 ## Funktioner
 
 - Sessionsbaserad autentisering med `express-session`
-- Losenordshashning med `bcrypt`
-- Anvandar-isolerad lagring per konto i `server/files/<username>`
-- Skydd mot path traversal via validering av sokvagar
-- CRUD-liknande filoperationer: lista, skapa mapp, ladda upp, byt namn, radera, hamta
-- Filforhandsvisning i klienten for flera format
-- Morkt/ljust tema med toggle
+- Lösenordshashning med `bcrypt`
+- Användarisolerad lagring per konto i `server/files/<username>`
+- Skydd mot path traversal via validering av sökvägar
+- CRUD-liknande filoperationer: lista, skapa mapp, ladda upp, byt namn, radera, hämta
+- Filförhandsvisning i klienten för flera format
+- Mörkt/ljust tema med toggle
 
-## Sa har kor du programmet
+## Så här kör du programmet
 
-1. Oppna projektet och installera beroenden
+1. Öppna projektet och installera beroenden
 
 ```powershell
 npm install
@@ -135,47 +135,53 @@ npm install
 npm start
 ```
 
-3. Starta Vite dev-server i ett nytt terminalfonster
+   Eller med automatisk omstart vid kodändringar (nodemon):
+
+```powershell
+npm run start:dev
+```
+
+3. Starta Vite dev-server i ett nytt terminalfönster
 
 ```powershell
 npm run dev
 ```
 
-4. Oppna klienten i webblasaren (vanligen `http://localhost:5173`)
+4. Öppna klienten i webbläsaren (vanligen `http://localhost:5173`)
 
-## Vad anvandaren gor efter att programmet startar
+## Vad användaren gör efter att programmet startar
 
 - Skapar konto eller loggar in
 - Skapar mappar via "Nytt"
 - Laddar upp filer eller hela mappar
 - Navigerar i mappar med dubbelklick och "Tillbaka"
-- Soker filer i sokrutan
-- Forhandsvisar filer i modal
+- Söker filer i sökrutan
+- Förhandsvisar filer i modal
 - Laddar ner, byter namn eller tar bort filer/mappar
 
 ## API-endpoints
 
 Autentisering
 
-- POST `/api/register` - Registrerar anvandare
-- POST `/api/login` - Loggar in anvandare
-- POST `/api/logout` - Loggar ut anvandare
+- POST `/api/register` - Registrerar användare
+- POST `/api/login` - Loggar in användare
+- POST `/api/logout` - Loggar ut användare
 - GET `/api/auth/status` - Returnerar auth-status och username
 
-Filer (kraver inloggning)
+Filer (kräver inloggning)
 
-- GET `/api/files` - Listar filer/mappar i aktuell sokvag
-- GET `/api/files/:filename` - Hamtar fil eller zippar mapp
+- GET `/api/files` - Listar filer/mappar i aktuell sökväg
+- GET `/api/files/:filename` - Hämtar fil eller zippar mapp
 - POST `/api/upload` - Laddar upp en fil
-- POST `/api/upload-folder` - Laddar upp mappinnehall med struktur
+- POST `/api/upload-folder` - Laddar upp mappinnehåll med struktur
 - POST `/api/folders` - Skapar ny mapp
-- PUT `/api/files/:filename` - Byter namn pa fil
+- PUT `/api/files/:filename` - Byter namn på fil
 - DELETE `/api/files/:filename` - Tar bort fil eller mapp
 
 ## Datafiler
 
-- `server/users.json` - Lista med anvandare och hashade losenord
-- `server/files/<username>/` - Anvandarens personliga filyta
+- `server/users.json` - Lista med användare och hashade lösenord
+- `server/files/<username>/` - Användarens personliga filyta
 
 ### Exempel: server/users.json
 
@@ -205,9 +211,9 @@ server/files/alice/
 - Brian Bridgeman
 - Jesper Olofsson
 
-## Sprak, Plattform, Verktyg
+## Språk, Plattform, Verktyg
 
-- Sprak: JavaScript
+- Språk: JavaScript
 - Frontend: Vue 3 + Vite
 - Backend: Node.js + Express
 - Verktyg: VS Code, Nodemon
